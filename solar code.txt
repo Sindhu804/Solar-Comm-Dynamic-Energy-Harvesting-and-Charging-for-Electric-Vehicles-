@@ -1,0 +1,132 @@
+// include the library code: 
+#include <LiquidCrystal.h> //library for LCD 
+
+// initialize the library with the numbers of the interface pins 
+LiquidCrystal lcd(2, 3, 4, 5, 6, 7); 
+
+//Measuring Current Using ACS712 
+int sensitivity = 185; // use 100 for 20A Module and 66 for 30A Module 
+int adcvalue= 0; 
+int offsetvoltage = 2500;  //Sensor Callibration
+double Voltage = 0; //voltage measuring 
+double ecurrent = 0;// Current measuring 
+
+void setup() 
+{
+  lcd.begin(16, 2); // set up the LCD's number of columns and rows:
+  lcd.setCursor(0,0);
+  lcd.print("  GARBEGE");   
+  lcd.setCursor(0,1);
+  lcd.print("  current ");            
+} 
+
+void loop()
+{ 
+  // Measure The Votage ***********************************
+  // read the input on analog pin A1:
+  int sensorValue1 = analogRead(A1);
+  int sensorValue2 = analogRead(A2);
+  // Convert the analog reading (which goes from 0 - 1023) to a voltage (0 - 5V):
+  float vol1 = (sensorValue1 * 5.0) / 1023.0;
+
+  float voltage1 = vol1 * 5;
+  lcd.setCursor(0,0);
+  lcd.print("  Batt v = ");
+  lcd.print(voltage1);
+  lcd.print("V");
+
+  // Measure The Current ***********************************
+  
+  // Convert the analog reading (which goes from 0 - 1023) to a voltage (0 - 5V):
+  float vol2 = (sensorValue2 * 5.0) / 1023.0;
+
+  float voltage2 = vol2 * 5;
+  lcd.setCursor(0,1);
+  lcd.print("Charge v = ");   
+  lcd.print(voltage2);
+  lcd.print("V");
+  delay(2000);
+}
+
+#include <Servo.h> 
+Servo horizontal; // horizontal servo
+int servoh = 180; 
+int servohLimitHigh = 175;
+int servohLimitLow = 5;
+// 65 degrees MAX
+
+Servo vertical; // vertical servo
+int servov = 45; 
+int servovLimitHigh = 100;
+int servovLimitLow = 1;
+
+// LDR pin connections
+// name = analogpin;
+int ldrlt = A0; //LDR top left - BOTTOM LEFT <--- BDG
+int ldrrt = A3; //LDR top rigt - BOTTOM RIGHT
+int ldrld = A1; //LDR down left - TOP LEFT
+int ldrrd = A2; //ldr down rigt - TOP RIGHT
+
+void setup(){
+horizontal.attach(9);
+vertical.attach(10);
+horizontal.write(180);
+vertical.write(45);
+delay(2500);
+}
+void loop() {
+int lt = analogRead(ldrlt); // top left
+int rt = analogRead(ldrrt); // top right
+int ld = analogRead(ldrld); // down left
+int rd = analogRead(ldrrd); // down right
+int dtime = 10; int tol = 90; // dtime=diffirence time, tol=toleransi
+int avt = (lt + rt) / 2; // average value top
+int avd = (ld + rd) / 2; // average value down
+int avl = (lt + ld) / 2; // average value left
+int avr = (rt + rd) / 2; // average value right
+int dvert = avt - avd; // check the diffirence of up and down
+int dhoriz = avl - avr;// check the diffirence og left and rigt
+
+if (-1*tol > dvert || dvert > tol) 
+ {
+ if (avt > avd)
+ {
+ servov = ++servov;
+ if (servov > servovLimitHigh)
+ {servov = servovLimitHigh;}
+ }
+ else if (avt < avd)
+ {servov= --servov;
+ if (servov < servovLimitLow)
+ { servov = servovLimitLow;}
+ }
+ vertical.write(servov);
+ }
+if (-1*tol > dhoriz || dhoriz > tol) // check if the diffirence is in the tolerance else change horizontal angle
+ {
+ if (avl > avr)
+ {
+ servoh = --servoh;
+ if (servoh < servohLimitLow)
+ {
+ servoh = servohLimitLow;
+ }
+ }
+ else if (avl < avr)
+ {
+ servoh = ++servoh;
+ if (servoh > servohLimitHigh)
+ {
+ servoh = servohLimitHigh;
+ }
+ }
+ else if (avl = avr)
+ {
+ delay(5000);
+ }
+ horizontal.write(servoh);
+ }
+ 
+ delay(dtime);
+ 
+}
